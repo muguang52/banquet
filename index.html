@@ -47,16 +47,19 @@ dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;f
 <header><h1 id="ttl">MUGUANG 春宴 Banquet</h1><p id="dt">116/3/7（日）Sun, March 7, 2027</p></header>
 <main id="m"><div class="msg">載入中… Loading…</div></main>
 
+<p class="mini" id="dbg" style="text-align:center;padding:0 16px 24px"></p>
+<script src="config.js"></script>
+<script>
+/* 頁面出錯時直接把原因顯示出來，方便除錯 */
+addEventListener('error',e=>{const d=document.getElementById('dbg');if(d)d.textContent+=' [錯誤] '+(e.message||'')+' line '+(e.lineno||'')});
+addEventListener('unhandledrejection',e=>{const d=document.getElementById('dbg');if(d)d.textContent+=' [錯誤] '+((e.reason&&e.reason.message)||e.reason)});
+</script>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 {
-/https://script.google.com/macros/s/AKfycbzAlLt9Wz_nYGMtp3NAoybXWk-gSxaLhy6cPHEv7Y3vIHvMbnD4yGRCiG3itzlmgYpd/exec'/
-const LIFF_ID = '2013278228-nwJa2EO0';
-const API_URL = '請貼上 Apps Script 部署後的網址（結尾是 /exec）';
-const OA_ID = '@733yjvhl'; // 官方帳號 ID
-/* ================================== */
-
+const {LIFF_ID,API_URL,OA_ID}=window.CFG||{};
+const VER='v3';
 const $=i=>document.getElementById(i),M=$('m');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const money=n=>'NT$'+(Number(n)||0).toLocaleString('en-US');
@@ -68,7 +71,11 @@ async function api(action,data){
 }
 const fail=e=>{M.innerHTML=`<div class="msg">${esc(e.message||e)}</div>`};
 
+const dbg=t=>{$('dbg').textContent+=' '+t};
 async function boot(){
+  dbg(VER);
+  if(!LIFF_ID||!API_URL)throw new Error('找不到 config.js 設定 Missing config.js');
+  setTimeout(()=>{if(M.textContent.includes('Loading'))dbg('[逾時] 超過 15 秒仍在載入');},15000);
   await liff.init({liffId:LIFF_ID});
   if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}
   const j=await api('me');S=j.settings;
@@ -81,11 +88,12 @@ async function boot(){
 async function friend(){
   try{
     const f=await liff.getFriendship();
+    if(!$('dbg').textContent.includes('F:'))dbg('F:'+(f.friendFlag?'1':'0'));
     if(f.friendFlag||$('fr'))return;
     const d=document.createElement('div');d.className='fr';d.id='fr';
     d.innerHTML=`<span>加入官方帳號好友，才收得到活動通知<br>Add us as a friend to get event updates</span><a href="https://line.me/R/ti/p/${encodeURIComponent(OA_ID)}">加入 Add</a>`;
     M.prepend(d);
-  }catch(e){}
+  }catch(e){if(!$('dbg').textContent.includes('F:'))dbg('F:err '+(e.message||e))}
 }
 
 function mine(r){
