@@ -59,7 +59,7 @@ addEventListener('unhandledrejection',e=>{const d=document.getElementById('dbg')
 <script>
 {
 const {LIFF_ID,API_URL,OA_ID}=window.CFG||{};
-const VER='v3';
+const VER='v4';
 const $=i=>document.getElementById(i),M=$('m');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const money=n=>'NT$'+(Number(n)||0).toLocaleString('en-US');
@@ -106,7 +106,7 @@ function mine(r){
   else if(r.status==='待繳')body=`<div class="box">保證金 <b>${money(r.due)}</b> 尚未繳交，收取時間另行公告。<br>Deposit of ${money(r.due)} not yet paid — collection dates will be announced.</div>`;
   else if(r.status==='已繳')body=`<h3 style="font-size:18px;margin-top:16px">電子收據 E-receipt</h3>
   <div class="rcpt"><div class="rc-h"><b>保證金收據 Deposit receipt</b></div>
-  <div class="rc-g"><dl><dt>收據號</dt><dd>${esc(r.receipt)}</dd><dt>報名編號</dt><dd>${esc(r.id)}</dd><dt>人數</dt><dd>${esc(r.total)}</dd><dt>金額</dt><dd class="amt">${money(r.due)}</dd><dt>收款</dt><dd>${esc(r.paidAt)}</dd></dl>
+  <div class="rc-g"><dl><dt>收據號</dt><dd>${esc(r.receipt)}</dd><dt>報名編號</dt><dd>${esc(r.id)}</dd><dt>人數</dt><dd>${esc(r.total)}</dd><dt>金額</dt><dd class="amt">${money(r.due)}</dd><dt>收款</dt><dd>${esc(r.paidAt)}${r.paidBy?'・'+esc(r.paidBy):''}</dd></dl>
   <div class="qr" id="qr"></div></div>
   <p class="mini" style="margin:8px 0 0">活動當天憑收據依實際到場人數退還；未到場者不予退還。<br>Refunded on the event day per attendee with this receipt; no-shows forfeit the deposit.</p></div>`;
   M.innerHTML=head+body;
