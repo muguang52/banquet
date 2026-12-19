@@ -59,7 +59,7 @@ addEventListener('unhandledrejection',e=>{const d=document.getElementById('dbg')
 <script>
 {
 const {LIFF_ID,API_URL,OA_ID}=window.CFG||{};
-const VER='v4';
+const VER='v5';
 const $=i=>document.getElementById(i),M=$('m');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const money=n=>'NT$'+(Number(n)||0).toLocaleString('en-US');
@@ -123,8 +123,9 @@ function form(){
   <label><input type="radio" name="type" id="t2" value="oth"><span>他館住戶<br>Other building</span></label></div>
   <div id="bb" hidden><label for="bldg">館別 Building</label><select id="bldg">${S.bldgs.map(b=>`<option>${esc(b)}</option>`).join('')}</select></div>
   <label for="room">房號 Room No.</label><input id="room" placeholder="例 e.g. A-305">
-  <div class="row2"><div><label for="nen">英文姓名 Name</label><input id="nen" autocomplete="name"></div>
-  <div><label for="nzh">中文姓名 <small>選填</small></label><input id="nzh"></div></div>
+  <div class="row2"><div><label for="nen">英文姓名 English name</label><input id="nen" autocomplete="name"></div>
+  <div><label for="nzh">中文姓名 Chinese name</label><input id="nzh"></div></div>
+  <p class="mini" style="margin:4px 0 0">中文或英文至少填一個 Fill in at least one</p>
   <label for="phone">手機 Phone</label><input id="phone" inputmode="tel" autocomplete="tel">
   <div class="row2"><div><label for="ad">大人（含本人）<br><small>Adults incl. you</small></label><input id="ad" type="number" min="1" max="10" value="1"></div>
   <div><label for="kd">小孩<br><small>Children</small></label><input id="kd" type="number" min="0" max="10" value="0"></div></div>
@@ -148,7 +149,7 @@ function form(){
   $('f').addEventListener('submit',async e=>{e.preventDefault();
     const t=calc(),diet=[0,1,2,3,4].map(i=>n('d'+i)),err=[];
     if(!$('room').value.trim())err.push('請填房號 Room No. required');
-    if(!$('nen').value.trim())err.push('請填英文姓名 Name required');
+    if(!$('nen').value.trim()&&!$('nzh').value.trim())err.push('中文或英文姓名至少填一個 Please enter your name');
     if(!$('phone').value.trim())err.push('請填手機 Phone required');
     if(n('ad')<1)err.push('大人至少 1 位 At least 1 adult');
     if(diet.reduce((a,b)=>a+b,0)!==t)err.push(`飲食人數加總要等於 ${t} Diet total must equal ${t}`);
