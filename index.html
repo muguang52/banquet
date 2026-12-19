@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MUGUANG 春宴 Banquet</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fffaf3;--ink:#2a1414;--mut:#7a5c55;--red:#b5121b;--gold:#d9a521;--line:#ecdccf;--soft:#fbefe2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif}
+h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0;line-height:1.15}
+button,input,select{font:inherit;font-size:16px}
+header{background:var(--red);color:#fff;padding:22px 18px 18px}
+header h1{font-size:28px}header p{margin:4px 0 0;color:#ffe3b0;font-size:14px}
+main{max-width:520px;margin:auto;padding:16px 18px 40px}
+label{display:block;font-weight:700;font-size:14px;margin:14px 0 4px}label small{font-weight:400;color:var(--mut)}
+input,select{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;color:var(--ink)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seg{display:flex;gap:8px}.seg label{margin:0;flex:1;font-weight:500}
+.seg input{position:absolute;opacity:0;width:1px;min-height:0}
+.seg span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;border:1px solid var(--line);border-radius:10px;padding:4px;font-size:14px;line-height:1.25;background:#fff}
+.seg input:checked+span{background:var(--red);color:#fff;border-color:var(--red)}
+.diet{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:6px 10px;align-items:center;font-size:14px}.diet input{text-align:center}
+.sum{background:var(--soft);border-radius:12px;padding:12px;margin-top:16px;font-size:14px}.sum b{color:var(--red);font-size:20px}
+.chk{display:flex;gap:10px;font-weight:400;align-items:flex-start;font-size:14px}.chk input{width:22px;min-height:22px;flex:none;margin-top:2px}
+.err{color:var(--red);font-size:14px;min-height:1.4em;margin-top:8px}
+.btn{width:100%;min-height:50px;border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:700;margin-top:6px;cursor:pointer}
+.btn:disabled{opacity:.6}
+.msg{text-align:center;padding:40px 10px;color:var(--mut)}
+.tno{background:var(--red);color:#fff;border-radius:16px;padding:18px;text-align:center;margin-bottom:14px}
+.tno b{display:block;font-family:"Noto Serif TC",serif;font-size:54px;line-height:1}
+.box{background:var(--soft);border-radius:12px;padding:14px;font-size:14px;margin-top:12px}
+.rcpt{border:2px solid var(--red);border-radius:12px;padding:14px;background:#fff;margin-top:12px}
+.rc-h b{font-family:"Noto Serif TC",serif;color:var(--red)}
+.rc-g{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;margin-top:8px}
+dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;font-size:14px}dt{color:var(--mut)}dd{margin:0}
+.amt{font-size:22px;font-weight:900;color:var(--red)}
+.qr{width:104px;height:104px}
+.mini{font-size:12px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">MUGUANG 春宴 Banquet</h1><p id="dt">116/3/7（日）Sun, March 7, 2027</p></header>
+<main id="m"><div class="msg">載入中… Loading…</div></main>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+/* ====== 設定：只需要改這兩行 ====== */
+const LIFF_ID = '2013278228-nwJa2EO0';
+const API_URL = 'https://script.google.com/macros/s/AKfy.../exec';
+/* ================================== */
+
+const $=i=>document.getElementById(i),M=$('m');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const money=n=>'NT$'+(Number(n)||0).toLocaleString('en-US');
+let S={deposit:1000,bldgs:[]};
+
+async function api(action,data){
+  const r=await fetch(API_URL,{method:'POST',body:JSON.stringify({action,data,idToken:liff.getIDToken()})});
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'Error');return j;
+}
+const fail=e=>{M.innerHTML=`<div class="msg">${esc(e.message||e)}</div>`};
+
+async function boot(){
+  await liff.init({liffId:LIFF_ID});
+  if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}
+  const j=await api('me');S=j.settings;
+  if(S.name)$('ttl').textContent=S.name;if(S.date)$('dt').textContent=S.date;
+  if(j.reg)mine(j.reg);else if(!S.open)M.innerHTML='<div class="msg">報名已截止<br>Registration is closed.</div>';else form();
+}
+
+function mine(r){
+  const head=`<div class="tno">桌號 Table<b>${esc(r.table)||'待公告'}</b><span style="font-size:13px">${r.table?'':'TBA — seating will be announced'}</span></div>
+  <h2 style="font-size:22px">${esc(r.nen||r.nzh)}</h2>
+  <p class="mini" style="font-size:14px">報名編號 ${esc(r.id)}・${esc(r.bldg)} ${esc(r.room)}<br>大人 Adults ${esc(r.ad)}・小孩 Children ${esc(r.kd)}</p>`;
+  let body='';
+  if(r.status==='候補')body=`<div class="box"><b>候補中 Waitlisted</b><br>目前名額已滿，有空位時工作人員會通知你。<br>The event is full. We'll contact you if a spot opens up.</div>`;
+  else if(r.status==='免繳')body=`<div class="box">受邀賓客免保證金。<br>No deposit required for invited guests.</div>`;
+  else if(r.status==='待繳')body=`<div class="box">保證金 <b>${money(r.due)}</b> 尚未繳交，收取時間另行公告。<br>Deposit of ${money(r.due)} not yet paid — collection dates will be announced.</div>`;
+  else if(r.status==='已繳')body=`<h3 style="font-size:18px;margin-top:16px">電子收據 E-receipt</h3>
+  <div class="rcpt"><div class="rc-h"><b>保證金收據 Deposit receipt</b></div>
+  <div class="rc-g"><dl><dt>收據號</dt><dd>${esc(r.receipt)}</dd><dt>報名編號</dt><dd>${esc(r.id)}</dd><dt>人數</dt><dd>${esc(r.total)}</dd><dt>金額</dt><dd class="amt">${money(r.due)}</dd><dt>收款</dt><dd>${esc(r.paidAt)}</dd></dl>
+  <div class="qr" id="qr"></div></div>
+  <p class="mini" style="margin:8px 0 0">活動當天憑收據依實際到場人數退還；未到場者不予退還。<br>Refunded on the event day per attendee with this receipt; no-shows forfeit the deposit.</p></div>`;
+  M.innerHTML=head+body;
+  const q=$('qr');if(q&&window.QRCode)new QRCode(q,{text:r.id+'|'+r.receipt,width:104,height:104});
+}
+
+function form(){
+  M.innerHTML=`<h2 style="font-size:24px;color:var(--red)">報名 Registration</h2>
+  <p class="mini" style="font-size:14px">剩餘名額 Seats left：${esc(S.left)}</p>
+  <form id="f" novalidate>
+  <label>身分 Identity</label>
+  <div class="seg"><label><input type="radio" name="type" id="t1" value="res" checked><span>本館住戶<br>Resident</span></label>
+  <label><input type="radio" name="type" id="t2" value="oth"><span>他館住戶<br>Other building</span></label></div>
+  <div id="bb" hidden><label for="bldg">館別 Building</label><select id="bldg">${S.bldgs.map(b=>`<option>${esc(b)}</option>`).join('')}</select></div>
+  <label for="room">房號 Room No.</label><input id="room" placeholder="例 e.g. A-305">
+  <div class="row2"><div><label for="nen">英文姓名 Name</label><input id="nen" autocomplete="name"></div>
+  <div><label for="nzh">中文姓名 <small>選填</small></label><input id="nzh"></div></div>
+  <label for="phone">手機 Phone</label><input id="phone" inputmode="tel" autocomplete="tel">
+  <div class="row2"><div><label for="ad">大人（含本人）<br><small>Adults incl. you</small></label><input id="ad" type="number" min="1" max="10" value="1"></div>
+  <div><label for="kd">小孩<br><small>Children</small></label><input id="kd" type="number" min="0" max="10" value="0"></div></div>
+  <label>飲食 Diet <small>各幾人 How many people</small></label>
+  <div class="diet"><span>一般 Regular</span><input id="d0" type="number" min="0" value="1">
+  <span>素食 Vegetarian</span><input id="d1" type="number" min="0" value="0">
+  <span>清真 Halal</span><input id="d2" type="number" min="0" value="0">
+  <span>不吃牛 No beef</span><input id="d3" type="number" min="0" value="0">
+  <span>不吃豬 No pork</span><input id="d4" type="number" min="0" value="0"></div>
+  <label for="alg">過敏 Allergies <small>選填 optional</small></label><input id="alg" placeholder="例 e.g. peanuts / 海鮮">
+  <label for="sw">希望同桌 Sit with <small>選填 name or room</small></label><input id="sw">
+  <div class="sum">總人數 Total <b id="hc">1</b>　保證金 Deposit <b id="dep"></b><br>
+  <span class="mini">每人 ${money(S.deposit)}（含小孩），活動前另行收取。<br>${money(S.deposit)} per person incl. children, collected closer to the event.</span></div>
+  <label class="chk"><input type="checkbox" id="agree"><span>我同意：活動當天憑收據依實際到場人數退還保證金；未到場者保證金不退還。<br>I agree: the deposit is refunded on the event day per attendee with the receipt; no-shows forfeit the deposit.</span></label>
+  <div class="err" id="err"></div>
+  <button class="btn" id="sb" type="submit">送出報名 Submit</button></form>`;
+  const n=i=>Math.max(0,parseInt($(i).value)||0);
+  const calc=()=>{const t=n('ad')+n('kd');$('hc').textContent=t;$('dep').textContent=money(t*S.deposit);return t};calc();
+  $('f').addEventListener('input',calc);
+  $('f').addEventListener('change',()=>{$('bb').hidden=!$('t2').checked});
+  $('f').addEventListener('submit',async e=>{e.preventDefault();
+    const t=calc(),diet=[0,1,2,3,4].map(i=>n('d'+i)),err=[];
+    if(!$('room').value.trim())err.push('請填房號 Room No. required');
+    if(!$('nen').value.trim())err.push('請填英文姓名 Name required');
+    if(!$('phone').value.trim())err.push('請填手機 Phone required');
+    if(n('ad')<1)err.push('大人至少 1 位 At least 1 adult');
+    if(diet.reduce((a,b)=>a+b,0)!==t)err.push(`飲食人數加總要等於 ${t} Diet total must equal ${t}`);
+    if(!$('agree').checked)err.push('請勾選同意 Please tick to agree');
+    $('err').textContent=err.join('；');if(err.length)return;
+    $('sb').disabled=true;$('err').textContent='送出中… Submitting…';
+    try{
+      const j=await api('register',{type:$('t2').checked?'oth':'res',bldg:$('bldg')?.value,room:$('room').value,nen:$('nen').value,nzh:$('nzh').value,phone:$('phone').value,ad:n('ad'),kd:n('kd'),diet,alg:$('alg').value,sw:$('sw').value});
+      M.innerHTML=`<div class="msg" style="color:var(--ink)"><p>報名完成 Registered ${j.reg.status==='候補'?'<br><b>（候補 Waitlisted）</b>':''}</p>
+      <div style="font-family:'Noto Serif TC',serif;font-size:44px;color:var(--red);font-weight:900">${esc(j.reg.id)}</div>
+      <p class="mini" style="font-size:14px">報名編號 Registration No.<br>之後點選單的「我的桌號 My Table」可查看報名、收據與桌號。<br>Tap "My Table" in the menu anytime to see your registration, receipt and table.</p>
+      <button class="btn" id="vm">查看我的報名 View my registration</button></div>`;
+      $('vm').onclick=()=>mine(j.reg);
+    }catch(x){$('err').textContent=x.message;$('sb').disabled=false}
+  });
+}
+boot().catch(fail);
+}
+</script>
+</body>
+</html>
