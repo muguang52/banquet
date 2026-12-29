@@ -59,7 +59,7 @@ addEventListener('unhandledrejection',e=>{const d=document.getElementById('dbg')
 <script>
 {
 const {LIFF_ID,API_URL,OA_ID}=window.CFG||{};
-const VER='v6';
+const VER='v7';
 const $=i=>document.getElementById(i),M=$('m');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const money=n=>'NT$'+(Number(n)||0).toLocaleString('en-US');
@@ -99,7 +99,8 @@ async function friend(){
 function mine(r){
   const head=`<div class="tno">桌號 Table<b>${esc(r.table)||'待公告'}</b><span style="font-size:13px">${r.table?'':'TBA — seating will be announced'}</span></div>
   <h2 style="font-size:22px">${esc(r.nen||r.nzh)}</h2>
-  <p class="mini" style="font-size:14px">報名編號 ${esc(r.id)}・${esc(r.bldg)} ${esc(r.room)}<br>大人 Adults ${esc(r.ad)}・小孩 Children ${esc(r.kd)}</p>`;
+  <p class="mini" style="font-size:14px">報名編號 ${esc(r.id)}・${esc(r.bldg)} ${esc(r.room)}<br>大人 Adults ${esc(r.ad)}・小孩 Children ${esc(r.kd)}</p>
+  ${r.code?`<div class="box" style="margin-top:0">同桌暗號 Table code：<b style="font-size:18px;color:var(--red)">${esc(r.code)}</b><br><span class="mini">把暗號告訴朋友，他們報名時填一樣的，就會排在同一桌。<br>Share this code with friends so you're seated together.</span></div>`:''}`;
   let body='';
   if(r.status==='候補')body=`<div class="box"><b>候補中 Waitlisted</b><br>目前名額已滿，有空位時工作人員會通知你。<br>The event is full. We'll contact you if a spot opens up.</div>`;
   else if(r.status==='免繳')body=`<div class="box">受邀賓客免保證金。<br>No deposit required for invited guests.</div>`;
@@ -136,7 +137,8 @@ function form(){
   <span>不吃牛 No beef</span><input id="d3" type="number" min="0" value="0">
   <span>不吃豬 No pork</span><input id="d4" type="number" min="0" value="0"></div>
   <label for="alg">過敏 Allergies <small>選填 optional</small></label><input id="alg" placeholder="例 e.g. peanuts / 海鮮">
-  <label for="sw">希望同桌 Sit with <small>選填 name or room</small></label><input id="sw">
+  <label for="code">同桌暗號 Table code <small>選填 optional</small></label><input id="code" maxlength="20" placeholder="例 e.g. TEAM305" autocapitalize="characters">
+  <p class="mini" style="margin:4px 0 0">想跟朋友坐同一桌？大家報名時填同一個暗號就好。<br>Want to sit with friends? Everyone enters the same code when registering.</p>
   <div class="sum">總人數 Total <b id="hc">1</b>　保證金 Deposit <b id="dep"></b><br>
   <span class="mini">每人 ${money(S.deposit)}（含小孩），活動前另行收取。<br>${money(S.deposit)} per person incl. children, collected closer to the event.</span></div>
   <label class="chk"><input type="checkbox" id="agree"><span>我同意：活動當天憑收據依實際到場人數退還保證金；未到場者保證金不退還。<br>I agree: the deposit is refunded on the event day per attendee with the receipt; no-shows forfeit the deposit.</span></label>
@@ -158,7 +160,7 @@ function form(){
     $('err').textContent=err.join('；');if(err.length)return;
     $('sb').disabled=true;$('err').textContent='送出中… Submitting…';
     try{
-      const j=await api('register',{type:$('t2').checked?'oth':'res',bldg:$('bldg')?.value,room:$('room').value,nen:$('nen').value,nzh:$('nzh').value,phone:$('phone').value,ad:n('ad'),kd:n('kd'),diet,alg:$('alg').value,sw:$('sw').value});
+      const j=await api('register',{type:$('t2').checked?'oth':'res',bldg:$('bldg')?.value,room:$('room').value,nen:$('nen').value,nzh:$('nzh').value,phone:$('phone').value,ad:n('ad'),kd:n('kd'),diet,alg:$('alg').value,code:$('code').value});
       M.innerHTML=`<div class="msg" style="color:var(--ink)"><p>報名完成 Registered ${j.reg.status==='候補'?'<br><b>（候補 Waitlisted）</b>':''}</p>
       <div style="font-family:'Noto Serif TC',serif;font-size:44px;color:var(--red);font-weight:900">${esc(j.reg.id)}</div>
       <p class="mini" style="font-size:14px">報名編號 Registration No.<br>之後點選單的「我的桌號 My Table」可查看報名、收據與桌號。<br>Tap "My Table" in the menu anytime to see your registration, receipt and table.</p>
