@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>春宴 報到台</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fffaf3;--ink:#2a1414;--mut:#7a5c55;--red:#b5121b;--gold:#d9a521;--line:#ecdccf;--soft:#fbefe2;--grn:#1f8a4c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif}
+h1,h2,h3{font-family:"Noto Serif TC",serif;margin:0;line-height:1.15}
+button,input{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:12px;min-height:48px;padding:0 16px;font-weight:700;background:var(--red);color:#fff;width:100%}
+button.s{background:var(--soft);color:var(--ink)}
+button:disabled{opacity:.6}
+input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff}
+header{background:var(--red);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:2}
+header h1{font-size:20px}header p{margin:2px 0 0;font-size:13px;color:#ffe3b0}
+.bar{height:6px;background:#ffffff33;border-radius:4px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);transition:width .4s}
+main{max-width:480px;margin:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
+.mini{font-size:13px;color:var(--mut)}
+.err{color:var(--red);font-size:14px;min-height:1.3em}
+#reader{border-radius:16px;overflow:hidden;background:#111;min-height:280px}
+#reader video{border-radius:16px}
+.tbs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tb{border-radius:14px;padding:10px;text-align:center;color:#fff}
+.tb small{display:block;font-size:12px}.tb b{font-family:"Noto Serif TC",serif;font-size:36px;line-height:1.1}
+.tb.m{background:var(--red)}.tb.v{background:var(--grn)}.tb.solo{grid-column:1/-1}
+.ppl label{display:flex;gap:10px;align-items:center;min-height:40px;font-size:15px}
+.ppl input{width:24px;min-height:24px;height:24px;accent-color:var(--red)}
+.fee{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:15px}
+.warn{border-radius:14px;padding:12px 14px;font-size:15px}
+.warn b{display:block;font-size:17px;margin-bottom:2px}
+.warn.y{background:#fff1d6;color:#5c3d00;border:1px solid #f0c66a}
+.warn.r{background:#fde4e4;color:#7a0a10;border:1px solid #f3a3a3}
+.ok{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center;padding:20px 0}
+.ck{width:86px;height:86px;border-radius:50%;background:var(--grn);display:grid;place-items:center}
+.amt{font-family:"Noto Serif TC",serif;font-size:40px;color:var(--grn)}
+.pick{display:flex;flex-direction:column;gap:8px}
+.pick button{text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:400;padding:10px 14px;height:auto}
+.row{display:flex;gap:8px}.row>*{flex:1}
+</style>
+</head>
+<body>
+<header><h1>春宴 報到台</h1><p id="st">請先登入</p><div class="bar"><i id="pg" style="width:0"></i></div></header>
+<main id="m"></main>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+{
+const API=(window.CFG||{}).API_URL;
+const $=i=>document.getElementById(i),M=$('m');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const money=n=>'NT$'+(Number(n)||0).toLocaleString('en-US');
+let PIN='',BY='',scanner=null;
+try{PIN=sessionStorage.getItem('pin')||'';BY=localStorage.getItem('by')||''}catch(e){}
+
+async function api(action,o){
+  const r=await fetch(API,{method:'POST',body:JSON.stringify(Object.assign({action,pin:PIN},o||{}))});
+  const j=await r.json();if(!j.ok)throw new Error(j.error||'錯誤');if(j.stats)stats(j.stats);return j;
+}
+function stats(s){$('st').textContent=`已報到 ${s.done} / ${s.total} 組・已退 ${money(s.refunded)}・經手人 ${BY}`;$('pg').style.width=(s.total?s.done/s.total*100:0)+'%'}
+
+/* 登入 */
+function login(){
+  stopCam();
+  M.innerHTML=`<div class="card"><h2 style="font-size:20px">工作人員登入</h2>
+  <p class="mini">密碼在試算表「設定」的「工作人員密碼」</p>
+  <label class="mini" for="pin">密碼</label><input id="pin" type="password" inputmode="numeric" autocomplete="off">
+  <label class="mini" for="by" style="display:block;margin-top:10px">你的名字（記錄為經手人）</label><input id="by" value="${esc(BY)}">
+  <div class="err" id="le"></div><button id="go">登入</button></div>`;
+  $('go').onclick=async()=>{PIN=$('pin').value.trim();BY=$('by').value.trim();
+    if(!PIN||!BY){$('le').textContent='請填密碼和名字';return}
+    $('go').disabled=true;$('le').textContent='登入中…';
+    try{await api('login');try{sessionStorage.setItem('pin',PIN);localStorage.setItem('by',BY)}catch(e){}scan()}
+    catch(e){$('le').textContent=e.message;$('go').disabled=false}};
+}
+
+/* 掃描畫面 */
+function stopCam(){if(scanner){const s=scanner;scanner=null;s.stop().catch(()=>{}).finally(()=>{try{s.clear()}catch(e){}})}}
+function scan(msg){
+  stopCam();
+  M.innerHTML=`${msg||''}<div id="reader"></div><div class="err" id="ce"></div>
+  <div class="card"><label class="mini" for="q">沒有收據或相機打不開：輸入收據號、報名編號、房號、工號或姓名</label>
+  <div class="row" style="margin-top:6px"><input id="q" placeholder="例 R0019、A-305"><button id="qs" style="flex:0 0 90px">查詢</button></div></div>
+  <button class="s" id="lo">換人／登出</button>`;
+  $('qs').onclick=()=>lookup($('q').value);
+  $('q').onkeydown=e=>{if(e.key==='Enter')lookup($('q').value)};
+  $('lo').onclick=()=>{try{sessionStorage.removeItem('pin')}catch(e){}PIN='';login()};
+  if(!window.Html5Qrcode){$('ce').textContent='掃描元件載入失敗，請用下方輸入框查詢';return}
+  scanner=new Html5Qrcode('reader');
+  scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:230,height:230}},txt=>{stopCam();lookup(txt)},()=>{})
+    .catch(e=>{scanner=null;$('ce').textContent='相機打不開（'+(e.message||e)+'）。請確認瀏覽器允許使用相機，或用下方輸入框查詢。'});
+}
+
+/* 查詢 */
+async function lookup(q){
+  q=String(q||'').trim();if(!q)return;stopCam();
+  M.innerHTML='<div class="card" style="text-align:center">查詢中…</div>';
+  try{const j=await api('lookup',{q});
+    if(!j.matches.length)return scan(`<div class="warn r"><b>找不到資料</b>「${esc(q)}」沒有符合的報名</div>`);
+    if(j.matches.length===1)return card(j.matches[0]);
+    M.innerHTML=`<div class="card"><h3 style="font-size:18px">找到 ${j.matches.length} 筆，請選擇</h3></div><div class="pick">${j.matches.map((r,i)=>`<button data-i="${i}"><b>${esc(r['英文姓名']||r['中文姓名'])}</b>　${esc(r['報名編號'])}<br><span class="mini">${esc(r['館別'])} ${esc(r['房號'])}・${esc(r['狀態'])}${r['報到時間']?'・已報到':''}</span></button>`).join('')}</div><button class="s" id="bk">回到掃描</button>`;
+    M.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>card(j.matches[+b.dataset.i]));$('bk').onclick=()=>scan();
+  }catch(e){scan(`<div class="warn r"><b>查詢失敗</b>${esc(e.message)}</div>`)}
+}
+
+/* 報到卡 */
+const diet=r=>r['本人飲食']||(Number(r['一般'])>0?'葷':'素');
+function tables(r){
+  const ad=Number(r['大人'])||1,veg=Math.min(Number(r['素食'])||0,ad),sd=diet(r),a=sd==='素'?veg:ad-veg,split=a>0&&ad-a>0,od=sd==='素'?'葷':'素';
+  const t=(lbl,no,d,extra)=>`<div class="tb ${d==='素'?'v':'m'}${extra||''}"><small>${lbl}</small><b>${esc(no)||'未排'}</b><small>${d==='素'?'素食桌':'葷食桌'}</small></div>`;
+  return `<div class="tbs">${split?t('本人桌號',r['桌號'],sd)+t('攜伴桌號（分開坐）',r['第二桌號'],od):t('桌號',r['桌號'],sd,' solo')}</div>`;
+}
+function card(r){
+  const nm=esc(r['英文姓名']||r['中文姓名']),ad=Number(r['大人'])||1,kd=Number(r['小孩'])||0,dep=Number(r['應收保證金'])||0,meal=Number(r['餐費'])||0;
+  const head=`<div class="card"><h2 style="font-size:22px">${nm}</h2><div class="mini">${esc(r['報名編號'])}${r['收據號']?'・收據 '+esc(r['收據號']):''}<br>${esc(r['館別'])} ${esc(r['房號'])}${r['工號']?'・工號 '+esc(r['工號']):''}</div></div>`;
+  let body='';
+  if(r['報到時間'])body=`<div class="warn y"><b>已經報到過</b>${esc(r['報到時間'])} 報到，經手人 ${esc(r['報到經手人'])}${Number(r['退款金額'])?'，已退 '+money(r['退款金額']):''}。請不要重複退款。</div>${tables(r)}<button class="s" id="nx">掃下一位</button>`;
+  else if(r['狀態']==='取消'||r['狀態']==='候補')body=`<div class="warn r"><b>報名狀態：${esc(r['狀態'])}</b>不能報到，請帶賓客到服務台確認。</div><button class="s" id="nx">掃下一位</button>`;
+  else if(r['狀態']==='待繳')body=`<div class="warn r"><b>尚未繳費</b>應繳 ${money(dep+meal)}（保證金 ${money(dep)}${meal?'＋攜伴餐費 '+money(meal):''}）。收到現金後按下方按鈕補登收款，再辦理報到。</div>
+    <button id="pay">已收現金 ${money(dep+meal)}・補登收款</button><button class="s" id="nx">取消</button>`;
+  else{
+    const refund=r['狀態']==='已繳'?dep:0;
+    body=`${tables(r)}<div class="card ppl"><div class="mini">勾選實際到場的人</div>
+    <label><input type="checkbox" checked disabled> 報名本人（${diet(r)==='素'?'素食':'葷食'}）</label>
+    ${ad>1?`<label><input type="checkbox" id="cp" checked> 攜伴 1 位</label>`:''}
+    ${kd?Array.from({length:kd},(_,i)=>`<label><input type="checkbox" class="kd" checked> 3 歲以下幼兒 ${kd>1?'第 '+(i+1)+' 位':''}（需兒童椅）</label>`).join(''):''}</div>
+    <div class="card fee">${r['狀態']==='免繳'?'<span>受邀賓客</span><span>免費</span>':`<span class="mini">保證金（可退）</span><span>${money(dep)}</span>${meal?`<span class="mini">攜伴餐費（不退）</span><span>${money(meal)}</span>`:''}`}
+    <span><b>現在要退還</b></span><span><b style="color:var(--grn)">${money(refund)}</b></span></div>
+    <div class="err" id="ke"></div>
+    <button id="ok">${refund?'確認到場・退還 '+money(refund):'確認到場'}</button><button class="s" id="nx">取消，重新掃描</button>`;
+  }
+  M.innerHTML=head+body;
+  $('nx').onclick=()=>scan();
+  if($('pay'))$('pay').onclick=async()=>{$('pay').disabled=true;try{const j=await api('pay',{id:r['報名編號'],by:BY});card(j.reg)}catch(e){alertTop(e.message);$('pay').disabled=false}};
+  if($('ok'))$('ok').onclick=async()=>{$('ok').disabled=true;$('ke').textContent='處理中…';
+    try{const j=await api('checkin',{id:r['報名編號'],data:{by:BY,comp:$('cp')?$('cp').checked:false,kids:M.querySelectorAll('.kd:checked').length}});done(j.reg)}
+    catch(e){$('ke').textContent=e.message;$('ok').disabled=false}};
+}
+function alertTop(m){M.insertAdjacentHTML('afterbegin',`<div class="warn r"><b>失敗</b>${esc(m)}</div>`)}
+async function done(r){
+  const ad=Number(r['大人'])||1,veg=Number(r['素食'])||0,sd=diet(r),a=sd==='素'?veg:ad-veg,split=a>0&&ad-a>0;
+  M.innerHTML=`<div class="ok"><div class="ck"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+  <h2 style="font-size:24px">報到完成</h2>${Number(r['退款金額'])?`<div class="amt">退還 ${money(r['退款金額'])}</div>`:''}
+  <p class="mini" style="margin:0">${esc(r['英文姓名']||r['中文姓名'])}・${esc(r['報名編號'])}・到場 ${esc(r['到場人數'])} 人<br>${esc(r['報到時間'])}・經手人 ${esc(r['報到經手人'])}</p>
+  <p style="margin:0;font-size:17px">請帶位到 <b>第 ${esc(r['桌號'])||'？'} 桌</b>${split?`，攜伴到 <b>第 ${esc(r['第二桌號'])||'？'} 桌</b>`:''}</p></div>
+  <button id="nx">掃下一位</button>`;
+  $('nx').onclick=()=>scan();
+  api('login').catch(()=>{});
+}
+
+if(!API)M.innerHTML='<div class="warn r"><b>找不到 config.js</b>請確認 checkin.html 和 config.js 放在同一個地方</div>';
+else if(PIN&&BY)api('login').then(()=>scan()).catch(()=>login());else login();
+}
+</script>
+</body>
+</html>
